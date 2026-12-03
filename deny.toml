@@ -38,6 +38,7 @@ workspace-default-features = "allow"
 skip = [
   { name = "foldhash", version = "0.1.5", reason = "hashbrown 0.15 via prost-build (build only)" },
   { name = "hashbrown", version = "0.15.5", reason = "petgraph via prost-build (build only)" },
+  { name = "nix", version = "0.29.0", reason = "bluer; only the REAPER test harness uses 0.32" },
   { name = "syn", version = "2.0.119", reason = "proc macros not on syn 3 yet: bluer, prost-derive, protox, strum, tracing, windows and others" },
   { name = "windows-link", version = "0.101.0", reason = "windows-sys 0.101 via anstream (clap); the rest is on 0.2" },
   { name = "windows-sys", version = "0.101.0", reason = "anstream (clap); dbus, errno, mio, tempfile and others are on 0.61" },
