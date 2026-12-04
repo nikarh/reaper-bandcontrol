@@ -3,6 +3,12 @@
 All notable changes to this project are documented in this file. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org).
 
+## [0.2.1] - 2026-12-04
+
+### Documentation
+
+- Dark Reader leaves the website alone, it has its own dark design (#39) by @nikarh in #39
+
 ## [0.2.0] - 2026-11-01
 
 ### Features
@@ -128,6 +134,7 @@ All notable changes to this project are documented in this file. The format is b
 - Plainer wording in the README, website and app description by @nikarh
 - Shorter example project box on the website by @nikarh
 
+[0.2.1]: https://github.com/nikarh/reaper-bandcontrol/compare/v0.2.0..v0.2.1
 [0.2.0]: https://github.com/nikarh/reaper-bandcontrol/compare/v0.1.3..v0.2.0
 [0.1.3]: https://github.com/nikarh/reaper-bandcontrol/compare/v0.1.2..v0.1.3
 [0.1.2]: https://github.com/nikarh/reaper-bandcontrol/compare/v0.1.1..v0.1.2
