@@ -56,9 +56,22 @@ jobs:
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: rust
+      # Linux: cargo-zigbuild's linker wrappers, whose paths change with zig's and cargo-zigbuild's versions, are in
+      # every crate's fingerprint: a cache from other versions would be restored as a full match, rebuilt from scratch
+      # and never saved. So would one from before a change of scripts/build-linux.sh (the glibc version, say). The
+      # Linux caches are keyed on those versions and the script.
+      - name: Build cache key
+        id: zig
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          zig=$(sed -nE 's/.*\bzig = "([^"]+)".*/\1/p' mise.toml)
+          zigbuild=$(sed -nE 's/.*cargo-zigbuild"? = "([^"]+)".*/\1/p' mise.toml)
+          [[ -n $zig && -n $zigbuild ]]
+          echo "key=-zig$zig-zigbuild$zigbuild-${{ hashFiles('scripts/build-linux.sh') }}" >> "$GITHUB_OUTPUT"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: ${{ matrix.name }}
+          key: ${{ matrix.name }}${{ steps.zig.outputs.key }}
       - name: Build
         if: runner.os == 'Linux'
         # The task installs zig and cargo-zigbuild (mise.toml).
