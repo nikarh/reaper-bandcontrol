@@ -8,8 +8,8 @@
 2. Review and merge it. The **Release** workflow tags the merge commit and creates the GitHub release with the notes;
    the **Site** workflow redeploys the website with the new version and changelog.
 3. The **Publish** workflow builds every artifact, builds the installers and signs them and the libraries inside
-   (when the certificates below are set up), signs the APK with the release key, writes `SHA256SUMS` and its GPG
-   signature, and uploads everything to the release.
+   (when the certificates below are set up), signs the APK with the release key, writes an SBOM of each extension
+   library, `SHA256SUMS` and its GPG signature, and uploads everything to the release.
 
 Every push to `main` also updates the `latest` pre-release (the **Latest** workflow): the tag moves to the new
 commit, the notes list the unreleased changes, and Publish uploads the same files, signed the same way, with the
@@ -30,6 +30,7 @@ points at the newest file:
 | `bandcontrol-windows-x64-setup.exe`, `bandcontrol-windows-arm64-setup.exe` | Windows installers (NSIS), per user |
 | `bandcontrol-macos.pkg` | macOS installer, Apple Silicon and Intel: the extension into the user's REAPER folder, BandControl.app into `~/Applications` |
 | `BandControl-macos.zip` | BandControl.app alone, which gives the extension Bluetooth on macOS, for installing by hand |
+| `reaper_bandcontrol-linux-x86_64.so.spdx.json`, `reaper_bandcontrol-linux-aarch64.so.spdx.json`, `reaper_bandcontrol-macos-universal.dylib.spdx.json`, `reaper_bandcontrol-windows-x86_64.dll.spdx.json` | SPDX SBOMs of the extension libraries: the crates and versions each was built from, read by Syft from the list cargo-auditable embeds. None for ARM64EC, which cargo-auditable doesn't support yet |
 | `SHA256SUMS`, `SHA256SUMS.asc` | Checksums of all of the above and their detached GPG signature |
 
 ## One-time setup

@@ -127,6 +127,8 @@ jobs:
     runs-on: ubuntu-24.04
     environment: release
     steps:
+      # For scripts/sbom.sh and the tool versions in mise.toml.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: dist-*
@@ -157,6 +159,19 @@ jobs:
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD dist/bandcontrol.apk
           "$tools/apksigner" verify --print-certs dist/bandcontrol.apk
           rm -f dist/*.idsig "$RUNNER_TEMP/release.keystore"
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: syft
+          # Not mise.toml's ANDROID_HOME, the steps above use the runner's.
+          env: false
+      # An SPDX SBOM of each extension library, of the signed file, from the dependency list cargo-auditable embedded.
+      # cargo-auditable doesn't support ARM64EC yet, so that library carries none and has no SBOM.
+      - name: SBOMs of the extension libraries
+        run: |
+          set -euo pipefail
+          for lib in dist/*.so dist/*.dylib dist/reaper_bandcontrol-windows-x86_64.dll; do
+            scripts/sbom.sh "$lib" reaper-bandcontrol
+          done
       - name: Import the signing key
         uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
         with:

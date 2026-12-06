@@ -354,6 +354,11 @@ gpg --verify SHA256SUMS.asc SHA256SUMS
 sha256sum --ignore-missing -c SHA256SUMS
 ```
 
+The extension and BandControl.app are built with [cargo-auditable](https://github.com/rust-secure-code/cargo-auditable),
+so they carry the list of crates they were built from: `cargo audit bin <file>` checks it against the RustSec advisory
+database, and Syft, Trivy or Grype read it too. Every extension library also has an SPDX SBOM next to it
+(`<file>.spdx.json`, in `SHA256SUMS`), except the ARM64EC one, which cargo-auditable doesn't support yet.
+
 ## Development
 
 [mise](https://mise.jdx.dev) pins every toolchain (Rust, Java, Gradle, Android SDK, cargo-deny, git-cliff,
