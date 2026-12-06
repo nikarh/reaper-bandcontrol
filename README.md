@@ -105,7 +105,7 @@ changes not released yet, are on the [`latest` pre-release](https://github.com/n
 | REAPER | **5.93 or newer.** Every release from 5.93 (the oldest REAPER for Linux still available) to 7.86 passes the end-to-end tests ([`mise run e2e:reaper-versions`](#development)); CI tests the oldest and the newest on every change, and every week the newest REAPER release. On an older REAPER the extension says so in the console when it loads. Windows and macOS builds use the same REAPER API, they aren't run against old releases. |
 | Windows | Windows 10 1803 or newer, x64 or ARM, with a Bluetooth adapter that supports the LE peripheral role (**BandControl: Show status** says when it doesn't). |
 | macOS | **macOS 11 Big Sur or newer**, Apple silicon or Intel: every Mac that runs macOS 11 has Bluetooth LE. Tested on macOS 15 (Apple silicon); CI tests the app on the newest macOS that GitHub's runners offer and on Intel. The installer adds the BandControl app, which REAPER starts for Bluetooth, see [macOS](#macos). |
-| Linux | x86_64 or aarch64 (e.g. a Raspberry Pi 5) with BlueZ (`bluetoothd`) and glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora 36 and newer. |
+| Linux | x86_64 or aarch64 (e.g. a Raspberry Pi 5) with BlueZ (`bluetoothd`) and glibc 2.28 or newer: Debian 10, Ubuntu 18.10, Fedora 29, RHEL/Alma/Rocky 8 and newer. The library needs nothing else from the system: libdbus is built in. |
 | Phones | Android 9 or newer with Bluetooth LE. |
 
 ### REAPER extension
@@ -387,6 +387,9 @@ Tools:
 - `mise run reaper` starts an isolated headless REAPER with the extension and the band fixture (`--project FILE` for
   another); lines typed on stdin go to REAPER's web API (`SET/TRACK/13/VOL/0.5`), `screenshot FILE.png` saves a
   screenshot.
+- `mise run build:linux x86_64|aarch64` builds the Linux release library like CI, with zig against glibc 2.28 (aarch64
+  cross-compiled), into `dist/`, and checks that it needs only glibc's own libraries, no glibc newer than 2.28, and
+  exports what REAPER calls.
 - `mise run package:windows x64|arm64 [DLL]` and `mise run package:macos [DYLIB APP]` build the installers, signed
   when the signing variables are set (see [`docs/RELEASING.md`](docs/RELEASING.md)). The Windows one needs
   `makensis` (NSIS) and, without a DLL argument, Windows; the macOS one needs macOS and also writes

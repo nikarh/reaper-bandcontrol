@@ -9,6 +9,7 @@
 //! * `REAPER_BIN` — REAPER executable (default: common install locations)
 //! * `REAPER_LICENSE` — license file to copy (default: the one from the user's REAPER configuration, empty for none)
 //! * `REAPER_HEADLESS` — `cage`, `xvfb`, or `0` to show the REAPER window (default: cage if installed, else xvfb)
+//! * `REAPER_PLUGIN` — an extension library to install instead of building one (e.g. a release file)
 
 use std::{
     io::{Read as _, Write as _},
@@ -145,11 +146,15 @@ fn license() -> Option<PathBuf> {
     config.map(|c| c.join("reaper-license.rk")).filter(|p| p.is_file())
 }
 
-/// Builds the extension with cargo and returns the path of the shared library.
+/// Builds the extension with cargo and returns the path of the shared library, or returns `REAPER_PLUGIN` when it
+/// is set.
 ///
 /// # Errors
 /// When cargo fails.
 pub fn build_plugin(release: bool) -> Result<PathBuf> {
+    if let Some(plugin) = std::env::var_os("REAPER_PLUGIN") {
+        return Ok(plugin.into());
+    }
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let mut command = Command::new(cargo);
     command

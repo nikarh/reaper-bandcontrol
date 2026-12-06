@@ -24,17 +24,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The oldest supported Ubuntu, so the library runs on older glibc versions too.
+          # Built with zig against glibc 2.28 and checked (scripts/build-linux.sh); aarch64 is cross-compiled.
           - name: linux-x86_64
-            os: ubuntu-22.04
-            targets: x86_64-unknown-linux-gnu
-            file: libreaper_bandcontrol.so
-            ext: so
+            os: ubuntu-24.04
+            arch: x86_64
           - name: linux-aarch64
-            os: ubuntu-22.04-arm
-            targets: aarch64-unknown-linux-gnu
-            file: libreaper_bandcontrol.so
-            ext: so
+            os: ubuntu-24.04
+            arch: aarch64
           - name: macos-universal
             os: macos-15
             targets: aarch64-apple-darwin x86_64-apple-darwin
@@ -53,9 +49,6 @@ jobs:
             ext: dll
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install BlueZ headers
-        if: runner.os == 'Linux'
-        run: scripts/ci-apt.sh libdbus-1-dev pkg-config
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: rust
@@ -63,6 +56,11 @@ jobs:
         with:
           key: ${{ matrix.name }}
       - name: Build
+        if: runner.os == 'Linux'
+        # The task installs zig and cargo-zigbuild (mise.toml).
+        run: mise run build:linux ${{ matrix.arch }}
+      - name: Build
+        if: runner.os != 'Linux'
         shell: bash
         run: |
           set -euo pipefail

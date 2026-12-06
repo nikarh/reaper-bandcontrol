@@ -7,7 +7,7 @@ gh                           = "2.102.0"
 gradle                       = "9.8.1"
 "http:android-cmdline-tools" = { version = "16111833", url = "https://dl.google.com/android/repository/commandlinetools-linux-{{version}}_latest.zip", bin_path = "cmdline-tools/bin" }
 java                         = "temurin-21.0.12+8.0.LTS"
-rust                         = { version = "1.99.1", components = "rustfmt,clippy", targets = "x86_64-pc-windows-msvc,arm64ec-pc-windows-msvc,aarch64-apple-darwin,x86_64-apple-darwin" }
+rust                         = { version = "1.99.1", components = "rustfmt,clippy", targets = "aarch64-unknown-linux-gnu,x86_64-pc-windows-msvc,arm64ec-pc-windows-msvc,aarch64-apple-darwin,x86_64-apple-darwin" }
 shellcheck                   = "0.11.0"
 taplo                        = "0.10.0"
 
@@ -62,6 +62,11 @@ run         = "scripts/macos-app-e2e.sh"
 [tasks."e2e:reaper-versions"]
 description = "REAPER e2e against several REAPER releases for Linux (args: versions, default the supported range)"
 run         = "scripts/reaper-versions.sh"
+
+[tasks."build:linux"]
+description = "Release build of the Linux extension against glibc 2.28 with zig, checked (args: x86_64|aarch64 [OUTDIR], default dist)"
+run         = "scripts/build-linux.sh"
+tools       = { zig = "0.17.1", "github:rust-cross/cargo-zigbuild" = "0.24.1" }
 
 [tasks."package:windows"]
 description = "Windows installer (args: x64|arm64 [DLL] [OUTDIR]); signed when WINDOWS_SIGN_PFX is set; needs makensis"
