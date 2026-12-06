@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/ci-apt.sh libdbus-1-dev pkg-config
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: rust cargo-deny taplo shellcheck actionlint
@@ -32,6 +33,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/ci-apt.sh libdbus-1-dev pkg-config
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: rust
@@ -67,7 +69,7 @@ jobs:
         env:
           REAPER_DOWNLOADS: ${{ runner.temp }}/reaper-downloads
         run: |
-          scripts/ci-apt.sh xvfb xdotool imagemagick \
+          scripts/ci-apt.sh libdbus-1-dev pkg-config xvfb xdotool imagemagick \
             libgtk-3-0t64 libasound2t64 libxml2
           echo "REAPER_BIN=$(scripts/install-reaper.sh "$RUNNER_TEMP/reaper" "${{ steps.reaper.outputs.version }}")" >> "$GITHUB_ENV"
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
@@ -95,6 +97,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/ci-apt.sh libdbus-1-dev pkg-config
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: rust java gradle http:android-cmdline-tools

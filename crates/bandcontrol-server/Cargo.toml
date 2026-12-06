@@ -26,9 +26,6 @@ uuid              = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 bluer = { workspace = true }
-# bluer's libdbus, built from source and linked in: the extension needs no libdbus from the system, and builds need
-# no libdbus headers.
-libdbus-sys = { version = "0.2.7", features = ["vendored"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2               = { workspace = true }
