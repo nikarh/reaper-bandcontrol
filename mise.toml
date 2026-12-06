@@ -10,6 +10,10 @@ java                         = "temurin-21.0.12+8.0.LTS"
 rust                         = { version = "1.99.1", components = "rustfmt,clippy", targets = "x86_64-pc-windows-msvc,arm64ec-pc-windows-msvc,aarch64-apple-darwin,x86_64-apple-darwin" }
 shellcheck                   = "0.11.0"
 taplo                        = "0.10.0"
+# The extension and the app are built with cargo-auditable, which embeds their dependency list; Syft makes the SPDX
+# SBOMs of the released extension libraries from it (.github/workflows/publish.yml).
+"github:rust-secure-code/cargo-auditable" = "0.7.8"
+syft                                      = "1.57.2"
 
 [env]
 ANDROID_HOME     = "{{config_root}}/.android-sdk"
