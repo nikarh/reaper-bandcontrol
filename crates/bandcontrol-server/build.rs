@@ -1,4 +1,5 @@
-//! `VERSION`: the workspace version plus `BANDCONTROL_VERSION_SUFFIX`, which builds of main set (e.g. `-dev+abc1234`).
+//! `VERSION`: the workspace version plus `BANDCONTROL_VERSION_SUFFIX`, which builds of main set
+//! (e.g. `-dev.205+abc1234`).
 
 fn main() {
     println!("cargo:rerun-if-env-changed=BANDCONTROL_VERSION_SUFFIX");
