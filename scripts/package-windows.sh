@@ -20,7 +20,7 @@ case $arch in
   *) echo "unknown architecture $arch (x64 or arm64)" >&2 && exit 1 ;;
 esac
 if [[ -z $dll ]]; then
-  cargo build --release --locked -p reaper-bandcontrol --lib --target "$target"
+  cargo auditable build --release --locked -p reaper-bandcontrol --lib --target "$target"
   dll=target/$target/release/reaper_bandcontrol.dll
 fi
 version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)${BANDCONTROL_VERSION_SUFFIX:-}

@@ -27,7 +27,7 @@ else
   libs=()
   bins=()
   for target in aarch64-apple-darwin x86_64-apple-darwin; do
-    cargo build --release --locked -p reaper-bandcontrol --lib -p bandcontrol-app --target "$target"
+    cargo auditable build --release --locked -p reaper-bandcontrol --lib -p bandcontrol-app --target "$target"
     libs+=("target/$target/release/libreaper_bandcontrol.dylib")
     bins+=("target/$target/release/BandControl")
   done

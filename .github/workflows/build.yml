@@ -55,7 +55,7 @@ jobs:
         run: scripts/ci-apt.sh libdbus-1-dev pkg-config
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
-          install_args: rust
+          install_args: rust github:rust-secure-code/cargo-auditable syft
       # Linux: cargo-zigbuild's linker wrappers, whose paths change with zig's and cargo-zigbuild's versions, are in
       # every crate's fingerprint: a cache from other versions would be restored as a full match, rebuilt from scratch
       # and never saved. So would one from before a change of scripts/build-linux.sh (the glibc version, say). The
@@ -74,7 +74,7 @@ jobs:
           key: ${{ matrix.name }}${{ steps.zig.outputs.key }}
       - name: Build
         if: runner.os == 'Linux'
-        # The task installs zig and cargo-zigbuild (mise.toml).
+        # The task installs zig and cargo-zigbuild (mise.toml). Built with cargo-auditable, like the others.
         run: mise run build:linux ${{ matrix.arch }}
       - name: Build
         if: runner.os != 'Linux'
@@ -84,7 +84,8 @@ jobs:
           mkdir -p dist
           libs=()
           for target in ${{ matrix.targets }}; do
-            cargo build --release --locked -p reaper-bandcontrol --lib --target "$target"
+            # cargo-auditable embeds the dependency list, which Publish turns into the library's SBOM.
+            cargo auditable build --release --locked -p reaper-bandcontrol --lib --target "$target"
             libs+=("target/$target/release/${{ matrix.file }}")
           done
           out="dist/reaper_bandcontrol-${{ matrix.name }}.${{ matrix.ext }}"
@@ -94,6 +95,14 @@ jobs:
             cp "${libs[0]}" "$out"
           fi
           ls -l dist
+      # The SBOM Publish makes of the library (from the signed one) lists its crates. cargo-auditable doesn't support
+      # ARM64EC yet: it builds the library without a dependency list (and says so), so there is no SBOM of it.
+      - name: Dependency list
+        if: matrix.name != 'windows-arm64ec'
+        shell: bash
+        run: |
+          scripts/sbom.sh dist/reaper_bandcontrol-${{ matrix.name }}.* reaper-bandcontrol \
+            "$RUNNER_TEMP/check.spdx.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-${{ matrix.name }}
@@ -108,11 +117,12 @@ jobs:
           set -euo pipefail
           bins=()
           for target in ${{ matrix.targets }}; do
-            cargo build --release --locked -p bandcontrol-app --target "$target"
+            cargo auditable build --release --locked -p bandcontrol-app --target "$target"
             bins+=("target/$target/release/BandControl")
           done
           mkdir -p app
           lipo -create -output app/BandControl-macos-universal "${bins[@]}"
+          scripts/sbom.sh app/BandControl-macos-universal bandcontrol-app "$RUNNER_TEMP/check-app.spdx.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: runner.os == 'macOS'
         with:
