@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       version-suffix:
-        description: Appended to the version from Cargo.toml (the `latest` pre-release), e.g. -dev+abc1234
+        description: Appended to the version from Cargo.toml (the `latest` pre-release), e.g. -dev.205+abc1234
         type: string
         default: ""
 
