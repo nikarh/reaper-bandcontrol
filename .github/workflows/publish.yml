@@ -126,6 +126,11 @@ jobs:
     needs: [build, windows-installers, macos-installer]
     runs-on: ubuntu-24.04
     environment: release
+    # Signed GitHub attestations (Sigstore, with the job's OIDC token): the Latest workflow's call grants the same.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       # For scripts/sbom.sh and the tool versions in mise.toml.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -183,6 +188,32 @@ jobs:
           sha256sum -- * > SHA256SUMS
           gpg --batch --yes --armor --detach-sign --output SHA256SUMS.asc SHA256SUMS
           cat SHA256SUMS
+      # Signed SLSA provenance of every file of the release (`gh attestation verify <file> --repo <repository>`), and
+      # the SBOMs of the extension libraries as attestations of them.
+      - name: Attest the provenance of the release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Attest the SBOM of reaper_bandcontrol-linux-x86_64.so
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/reaper_bandcontrol-linux-x86_64.so
+          sbom-path: dist/reaper_bandcontrol-linux-x86_64.so.spdx.json
+      - name: Attest the SBOM of reaper_bandcontrol-linux-aarch64.so
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/reaper_bandcontrol-linux-aarch64.so
+          sbom-path: dist/reaper_bandcontrol-linux-aarch64.so.spdx.json
+      - name: Attest the SBOM of reaper_bandcontrol-macos-universal.dylib
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/reaper_bandcontrol-macos-universal.dylib
+          sbom-path: dist/reaper_bandcontrol-macos-universal.dylib.spdx.json
+      - name: Attest the SBOM of reaper_bandcontrol-windows-x86_64.dll
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/reaper_bandcontrol-windows-x86_64.dll
+          sbom-path: dist/reaper_bandcontrol-windows-x86_64.dll.spdx.json
       - name: Generate GitHub token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: generate-token

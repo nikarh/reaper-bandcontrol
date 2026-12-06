@@ -359,6 +359,19 @@ so they carry the list of crates they were built from: `cargo audit bin <file>` 
 database, and Syft, Trivy or Grype read it too. Every extension library also has an SPDX SBOM next to it
 (`<file>.spdx.json`, in `SHA256SUMS`), except the ARM64EC one, which cargo-auditable doesn't support yet.
 
+Every release file is built by the Publish workflow, which signs a
+[provenance attestation](https://docs.github.com/en/actions/concepts/security/artifact-attestations) of it (which
+workflow built it, from which commit), and one of the SBOM of each extension library. The GitHub CLI checks them:
+
+```sh
+# Built from this repository by its workflow:
+gh attestation verify reaper_bandcontrol-linux-x86_64.so --repo nikarh/reaper-bandcontrol
+gh attestation verify bandcontrol.apk --repo nikarh/reaper-bandcontrol
+# The signed SBOM of an extension library:
+gh attestation verify reaper_bandcontrol-linux-x86_64.so --repo nikarh/reaper-bandcontrol \
+  --predicate-type https://spdx.dev/Document/v2.3 --format json --jq '.[].verificationResult.statement.predicate'
+```
+
 ## Development
 
 [mise](https://mise.jdx.dev) pins every toolchain (Rust, Java, Gradle, Android SDK, cargo-deny, git-cliff,

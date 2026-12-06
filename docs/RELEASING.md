@@ -9,7 +9,8 @@
    the **Site** workflow redeploys the website with the new version and changelog.
 3. The **Publish** workflow builds every artifact, builds the installers and signs them and the libraries inside
    (when the certificates below are set up), signs the APK with the release key, writes an SBOM of each extension
-   library, `SHA256SUMS` and its GPG signature, and uploads everything to the release.
+   library, `SHA256SUMS` and its GPG signature, signs GitHub attestations of the provenance of every file and of the
+   libraries' SBOMs, and uploads everything to the release.
 
 Every push to `main` also updates the `latest` pre-release (the **Latest** workflow): the tag moves to the new
 commit, the notes list the unreleased changes, and Publish uploads the same files, signed the same way, with the
