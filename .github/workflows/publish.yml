@@ -164,7 +164,7 @@ jobs:
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD dist/bandcontrol.apk
           "$tools/apksigner" verify --print-certs dist/bandcontrol.apk
           rm -f dist/*.idsig "$RUNNER_TEMP/release.keystore"
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: syft
           # Not mise.toml's ANDROID_HOME, the steps above use the runner's.
