@@ -107,7 +107,7 @@ private fun LevelRow(
             gain = track.volume,
             color = rgb(track.color),
             enabled = enabled,
-            onChange = { send(Commands.trackVolume(track.id, it)) },
+            onChange = { val _ = send(Commands.trackVolume(track.id, it)) },
             height = 36.dp,
             modifier = Modifier.testTag("gain-${track.id}"),
         )

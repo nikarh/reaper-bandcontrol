@@ -74,7 +74,7 @@ class BleConnector(
                     val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()
                     val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
                     scanner.startScan(listOf(filter), settings, callback)
-                    cont.invokeOnCancellation { runCatching { scanner.stopScan(callback) } }
+                    cont.invokeOnCancellation { val _ = runCatching { scanner.stopScan(callback) } }
                 }
             }
         } catch (_: TimeoutCancellationException) {
