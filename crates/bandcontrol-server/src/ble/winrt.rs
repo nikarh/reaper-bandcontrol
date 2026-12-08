@@ -68,7 +68,7 @@ fn bytes(buffer: &IBuffer) -> windows::core::Result<Vec<u8>> {
 }
 
 fn device_of(session: &GattSession) -> windows::core::Result<String> {
-    Ok(session.DeviceId()?.Id()?.to_string())
+    Ok(session.DeviceId()?.Id()?.to_string_lossy())
 }
 
 /// Transport-local ids of Bluetooth device ids.
