@@ -234,7 +234,7 @@ private fun ListeningBanner(
             Text("You hear the ${listening.to} mix", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text("Changes to it are what you hear", color = Palette.gray300, fontSize = 12.sp, lineHeight = 14.sp)
         }
-        TextButton(onClick = { onStop() }, enabled = enabled, modifier = Modifier.testTag("listen-stop")) {
+        TextButton(onClick = { val _ = onStop() }, enabled = enabled, modifier = Modifier.testTag("listen-stop")) {
             Text("Back to my mix", color = if (enabled) Color.White else Palette.gray400, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -320,7 +320,7 @@ private fun MainMix(
             gain = output.volume,
             color = rgb(output.color),
             enabled = enabled,
-            onChange = { send(Commands.trackVolume(output.id, it)) },
+            onChange = { val _ = send(Commands.trackVolume(output.id, it)) },
             height = 56.dp,
             modifier = Modifier.testTag("output-volume"),
         )
@@ -364,7 +364,7 @@ private fun ReceiveFader(
         gain = row.volume,
         color = rgb(row.source.color),
         enabled = enabled,
-        onChange = { send(Commands.receiveVolume(output.id, row.index, row.source.id, it)) },
+        onChange = { val _ = send(Commands.receiveVolume(output.id, row.index, row.source.id, it)) },
         modifier = Modifier.testTag("receive-${row.source.id}"),
         label = {
             Text(
@@ -396,7 +396,7 @@ private fun MuteButton(
             .clip(RoundedCornerShape(8.dp))
             .background(if (row.mute) Palette.red600 else Palette.gray700)
             .toggleable(value = row.mute, enabled = enabled, role = Role.Switch) {
-                send(Commands.receiveMute(output.id, row.index, row.source.id, it))
+                val _ = send(Commands.receiveMute(output.id, row.index, row.source.id, it))
             }.semantics { contentDescription = "Mute ${row.source.name}" }
             .testTag("mute-${row.source.id}"),
         contentAlignment = Alignment.Center,

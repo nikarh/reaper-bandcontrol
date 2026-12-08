@@ -109,7 +109,9 @@ fun QrScanner(
             }
         }, main)
         onDispose {
-            if (future.isDone) runCatching { future.get().unbindAll() }
+            if (future.isDone) {
+                val _ = runCatching { future.get().unbindAll() }
+            }
             analyzer.shutdown()
         }
     }

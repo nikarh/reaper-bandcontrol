@@ -290,7 +290,7 @@ private fun TransportRow(
             "record",
             t.recording,
             enabled,
-            { send(Commands.record) },
+            { val _ = send(Commands.record) },
             round,
             Modifier.width(56.dp),
             selectedColor = Palette.red500,
@@ -301,7 +301,7 @@ private fun TransportRow(
                 "play",
                 t.state == PlayState.PLAY_STATE_PLAYING,
                 enabled,
-                { send(Commands.play) },
+                { val _ = send(Commands.play) },
                 RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp),
                 Modifier.weight(1f),
             )
@@ -310,7 +310,7 @@ private fun TransportRow(
                 "pause",
                 t.state == PlayState.PLAY_STATE_PAUSED,
                 enabled,
-                { send(Commands.pause) },
+                { val _ = send(Commands.pause) },
                 RoundedCornerShape(0.dp),
                 Modifier.weight(1f),
             )
@@ -319,7 +319,7 @@ private fun TransportRow(
                 "stop",
                 t.state == PlayState.PLAY_STATE_STOPPED,
                 enabled,
-                { send(Commands.stop) },
+                { val _ = send(Commands.stop) },
                 RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp),
                 Modifier.weight(1f),
             )
@@ -329,7 +329,7 @@ private fun TransportRow(
             "repeat",
             t.repeat,
             enabled,
-            { send(Commands.toggleRepeat) },
+            { val _ = send(Commands.toggleRepeat) },
             round,
             Modifier.width(56.dp),
         )
