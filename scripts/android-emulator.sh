@@ -22,7 +22,7 @@ if [[ ! -f "$ANDROID_AVD_HOME/$AVD.ini" ]]; then
     > "$ANDROID_AVD_HOME/$AVD.avd/config.ini"
 fi
 serial="emulator-$PORT"
-if ! adb devices | grep -q "^$serial"; then
+if ! grep -q "^$serial" < <(adb devices); then
   "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim \
     -gpu swiftshader_indirect -no-snapshot-save > target/emulator.log 2>&1 &
 fi

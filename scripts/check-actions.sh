@@ -18,7 +18,7 @@ while IFS= read -r line; do
     echo "$file:$number: $action is not pinned to a full commit SHA with its version as a comment" >&2
     failed=1
   fi
-  if [[ $action != actions/* ]] && ! printf '%s\n' "${allowed[@]}" | grep -qxF "$action"; then
+  if [[ $action != actions/* ]] && ! grep -qxF "$action" < <(printf '%s\n' "${allowed[@]}"); then
     echo "$file:$number: $action is not in .github/allowed-actions.txt" >&2
     failed=1
   fi
