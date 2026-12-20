@@ -1,7 +1,7 @@
 [tools]
 actionlint                        = "1.7.12"
 git-cliff                         = "2.14.2"
-"github:EmbarkStudios/cargo-deny" = "0.20.2"
+"github:EmbarkStudios/cargo-deny" = "0.22.3"
 # GitHub CLI: repository setup, releases and secrets (SETUP.local.md, docs/RELEASING.md).
 gh                           = "2.102.0"
 gradle                       = "9.8.1"
@@ -42,7 +42,7 @@ run = [
   "cargo clippy --workspace --target aarch64-apple-darwin",
   "cargo clippy --workspace --target x86_64-pc-windows-msvc",
   "cargo clippy -p reaper-bandcontrol --target arm64ec-pc-windows-msvc",
-  "cargo deny check",
+  "cargo deny --all-features check",
   "cargo fmt --all --check",
   "scripts/check-actions.sh",
   "shellcheck scripts/*.sh",
