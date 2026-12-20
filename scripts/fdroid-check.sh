@@ -58,7 +58,7 @@ EOF
 chmod -R a+rwX "$work/fdroiddata" "$work/fdroidserver"
 "$container" run --rm -u vagrant --entrypoint /bin/bash -v "$work/fdroiddata:/build:z" \
   -v "$work/fdroidserver:/home/vagrant/fdroidserver:Z" -v "$work/src:/src:ro,z" "$image" /build/run.sh
-theirs=$(find "$work/fdroiddata/build/$app/android/app/build/outputs/apk/release" -name '*.apk' | head -1)
+theirs=$(find "$work/fdroiddata/build/$app/android/app/build/outputs/apk/release" -name '*.apk' -print -quit)
 
 echo "== comparison"
 sha256sum "$ours" "$theirs"

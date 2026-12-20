@@ -33,15 +33,15 @@ fail() {
 }
 [[ $(readelf -hW "${file}" | sed -n 's/^ *Machine: *//p') == "${machine}" ]] || fail "not an ${arch} library"
 mapfile -t needed < <(readelf -dW "${file}" | sed -n 's/.*(NEEDED).*\[\(.*\)\]$/\1/p')
-printf '%s\n' "${needed[@]}" | grep -qxF libc.so.6 || fail "not linked against glibc"
+grep -qxF libc.so.6 < <(printf '%s\n' "${needed[@]}") || fail "not linked against glibc"
 for lib in "${needed[@]}"; do
-  printf '%s\n' "${libraries[@]}" | grep -qxF "${lib}" || fail "needs ${lib}, which is neither glibc nor libdbus"
+  grep -qxF "${lib}" < <(printf '%s\n' "${libraries[@]}") || fail "needs ${lib}, which is neither glibc nor libdbus"
 done
 # Only glibc's symbol versions count: libdbus's are LIBDBUS_1_3.
 newest=$(readelf -VW "${file}" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -n 1)
 [[ $(printf '%s\n' "${newest}" "${glibc}" | sort -V | tail -n 1) == "${glibc}" ]] \
   || fail "needs glibc ${newest}, newer than ${glibc}"
-readelf -SW "${file}" | grep -q ' \.dep-v0 ' || fail "has no dependency list (cargo-auditable)"
+grep -q ' \.dep-v0 ' < <(readelf -SW "${file}") || fail "has no dependency list (cargo-auditable)"
 # REAPER calls ReaperPluginEntry, and on Linux first SWELL_dllMain to hand over its SWELL functions.
 exports=$(readelf -W --dyn-syms "${file}" | awk '$5 == "GLOBAL" && $7 != "UND" { print $8 }')
 for symbol in ReaperPluginEntry SWELL_dllMain; do
