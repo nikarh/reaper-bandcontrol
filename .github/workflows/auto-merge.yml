@@ -103,6 +103,7 @@ jobs:
               # Merges made with GITHUB_TOKEN don't trigger push workflows.
               gh workflow run check.yml --ref main
               gh workflow run pages.yml --ref main
+              gh workflow run latest.yml --ref main
             else
               echo "::warning::Failed to merge PR #$number"
             fi
