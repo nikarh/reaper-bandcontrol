@@ -1,10 +1,20 @@
 name: Build
 
-# Builds every release artifact; used by the Check and Publish workflows. The installers built here are unsigned:
-# Publish builds them again with the signing certificates (and signs the APK with the release key).
+# Builds every release artifact, with a read-only token and no secrets; used by the Check and Publish workflows. The
+# installers built here are unsigned, and so is the APK: Publish signs the APK with the release key and BandControl.app
+# with the project's certificate, each in a job of its own, and packages the macOS installer again around the signed
+# app.
 on:
   workflow_call:
     inputs:
+      tag:
+        description: The tag to build (Publish); the commit the workflow runs on when empty
+        type: string
+        default: ""
+      commit:
+        description: The commit the tag must be at (Publish's gate checked it)
+        type: string
+        default: ""
       version-suffix:
         description: Appended to the version from Cargo.toml (the `latest` pre-release), e.g. -dev.205+abc1234
         type: string
@@ -20,6 +30,7 @@ jobs:
   extension:
     name: Extension (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -29,9 +40,11 @@ jobs:
           - name: linux-x86_64
             os: ubuntu-24.04
             arch: x86_64
+            ext: so
           - name: linux-aarch64
             os: ubuntu-24.04-arm
             arch: aarch64
+            ext: so
           - name: macos-universal
             os: macos-15
             targets: aarch64-apple-darwin x86_64-apple-darwin
@@ -50,6 +63,15 @@ jobs:
             ext: dll
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - name: The tag is still at the commit the gate checked
+        if: inputs.commit != ''
+        shell: bash
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: test "$(git rev-parse HEAD)" = "$COMMIT"
       - name: Install libdbus headers
         if: runner.os == 'Linux'
         run: scripts/ci-apt.sh libdbus-1-dev pkg-config
@@ -84,7 +106,7 @@ jobs:
           mkdir -p dist
           libs=()
           for target in ${{ matrix.targets }}; do
-            # cargo-auditable embeds the dependency list, which Publish turns into the library's SBOM.
+            # cargo-auditable embeds the dependency list, which the SBOM below is made from.
             cargo auditable build --release --locked -p reaper-bandcontrol --lib --target "$target"
             libs+=("target/$target/release/${{ matrix.file }}")
           done
@@ -95,14 +117,13 @@ jobs:
             cp "${libs[0]}" "$out"
           fi
           ls -l dist
-      # The SBOM Publish makes of the library (from the signed one) lists its crates. cargo-auditable doesn't support
-      # ARM64EC yet: it builds the library without a dependency list (and says so), so there is no SBOM of it.
-      - name: Dependency list
+      # The library's SBOM (<library>.spdx.json, a release file), from the crates cargo-auditable embedded; it fails
+      # when they are missing. cargo-auditable doesn't support ARM64EC yet: it builds the library without a dependency
+      # list (and says so), so there is no SBOM of it.
+      - name: SBOM
         if: matrix.name != 'windows-arm64ec'
         shell: bash
-        run: |
-          scripts/sbom.sh dist/reaper_bandcontrol-${{ matrix.name }}.* reaper-bandcontrol \
-            "$RUNNER_TEMP/check.spdx.json"
+        run: scripts/sbom.sh dist/reaper_bandcontrol-${{ matrix.name }}.${{ matrix.ext }} reaper-bandcontrol
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-${{ matrix.name }}
@@ -134,8 +155,18 @@ jobs:
     name: Windows installers (unsigned)
     needs: [extension]
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - name: The tag is still at the commit the gate checked
+        if: inputs.commit != ''
+        shell: bash
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: test "$(git rev-parse HEAD)" = "$COMMIT"
       - run: scripts/ci-apt.sh nsis
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -156,8 +187,18 @@ jobs:
     name: macOS installer (unsigned)
     needs: [extension]
     runs-on: macos-15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - name: The tag is still at the commit the gate checked
+        if: inputs.commit != ''
+        shell: bash
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: test "$(git rev-parse HEAD)" = "$COMMIT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-macos-universal
@@ -166,9 +207,21 @@ jobs:
         with:
           name: app-macos-universal
           path: app
-      - run: |
+      # BandControl.app, signed ad hoc: Publish signs it with the project's certificate, then packages it again.
+      - name: BandControl.app
+        run: |
+          set -euo pipefail
           chmod +x app/BandControl-macos-universal
-          scripts/package-macos.sh dist/reaper_bandcontrol-macos-universal.dylib app/BandControl-macos-universal installers
+          mkdir bundle
+          scripts/macos-app.sh app/BandControl-macos-universal bundle
+          # A tar keeps the bundle's file modes and symlinks, which an artifact's zip would not.
+          tar -C bundle -cf BandControl.app.tar BandControl.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-app
+          path: BandControl.app.tar
+          if-no-files-found: error
+      - run: scripts/package-macos.sh dist/reaper_bandcontrol-macos-universal.dylib bundle/BandControl.app installers
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installers-macos
@@ -178,8 +231,18 @@ jobs:
   apk:
     name: Android app
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - name: The tag is still at the commit the gate checked
+        if: inputs.commit != ''
+        shell: bash
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: test "$(git rev-parse HEAD)" = "$COMMIT"
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: java gradle http:android-cmdline-tools
@@ -194,10 +257,11 @@ jobs:
         run: |
           # Unsigned: Publish signs it with the release key (once, with apksigner).
           ./gradlew --console=plain :app:assembleRelease -Punsigned
-          mkdir -p ../dist
-          cp app/build/outputs/apk/release/app-release-unsigned.apk ../dist/bandcontrol.apk
+          mkdir -p ../apk
+          cp app/build/outputs/apk/release/app-release-unsigned.apk ../apk/bandcontrol.apk
+      # Not a dist-* artifact: the release has the signed one.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dist-android
-          path: dist/*
+          name: apk-unsigned
+          path: apk/bandcontrol.apk
           if-no-files-found: error

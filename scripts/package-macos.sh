@@ -4,11 +4,12 @@
 #
 #   scripts/package-macos.sh [DYLIB APP] [OUTDIR]
 #
-# DYLIB is the universal extension, APP the universal BandControl binary (crate bandcontrol-app); without them both
-# are built here. OUTDIR defaults to dist; writes OUTDIR/bandcontrol-macos.pkg and OUTDIR/BandControl-macos.zip.
+# DYLIB is the universal extension, APP the universal BandControl binary (crate bandcontrol-app), or BandControl.app
+# made and signed already (scripts/macos-app.sh; Publish signs it in a job of its own); without them both are built
+# here. OUTDIR defaults to dist; writes OUTDIR/bandcontrol-macos.pkg and OUTDIR/BandControl-macos.zip.
 # Needs macOS (pkgbuild, productbuild, codesign, sips, iconutil).
 #
-# Signing, optional; the certificates must be in a keychain (CI imports them with scripts/macos-keychain.sh):
+# Signing, optional; the certificates must be in a keychain:
 #   MACOS_SIGN_IDENTITY        "Developer ID Application: …", signs the library and the app
 #   MACOS_INSTALLER_IDENTITY   "Developer ID Installer: …", signs the package
 # Notarization, optional, needs both identities (so Gatekeeper opens the package and the app without a warning):
@@ -66,8 +67,13 @@ fi
 
 # The app, into the current user's Applications folder (~/Applications), where the extension looks for it.
 mkdir -p "$work/app/Applications"
-scripts/macos-app.sh "$app_bin" "$work/app/Applications" > /dev/null
 app="$work/app/Applications/BandControl.app"
+if [[ -d $app_bin ]]; then
+  ditto "$app_bin" "$app"
+  codesign --verify --strict "$app"
+else
+  scripts/macos-app.sh "$app_bin" "$work/app/Applications" > /dev/null
+fi
 zip="$out/BandControl-macos.zip"
 rm -f "$zip"
 ditto -c -k --keepParent "$app" "$zip"

@@ -442,7 +442,11 @@ class SimulatorE2ETest {
         val stageControl = args.getString("stageControl")
         val stageSecret = args.getString("stageSecret")
         assumeTrue("needs the second simulator over TCP", tcp != null && stageTcp != null && stageControl != null)
-        val stage = { command: String -> control(command, stageControl!!) }
+
+        // A function, not a lambda: Kotlin 2.5 reports the unused result of a lambda's invoke.
+        fun stage(command: String) {
+            control(command, stageControl!!)
+        }
         try {
             // A new pairing is used right away, and the computer paired before is announced as nearby.
             scenario.onActivity { it.startActivity(pairingIntent(stageSecret!!, "Stage PC", stageTcp)) }

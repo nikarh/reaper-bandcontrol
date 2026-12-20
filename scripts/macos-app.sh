@@ -4,9 +4,10 @@
 #   scripts/macos-app.sh BINARY OUTDIR
 #
 # Writes OUTDIR/BandControl.app. Signed with MACOS_SIGN_IDENTITY ("Developer ID Application: …") when set, otherwise
-# with MACOS_SELF_SIGNED_IDENTITY (the project's self-signed certificate, see scripts/macos-keychain.sh), otherwise ad
-# hoc (Apple silicon only runs signed code). macOS ties the Bluetooth permission to the signature: an ad-hoc one
-# changes with every build, so macOS asks again after each update. Needs macOS (sips, iconutil, codesign).
+# with MACOS_SELF_SIGNED_IDENTITY (the SHA-1 of the project's self-signed certificate, see docs/RELEASING.md),
+# otherwise ad hoc (Apple silicon only runs signed code). macOS ties the Bluetooth permission to the signature: an
+# ad-hoc one changes with every build, so macOS asks again after each update; Publish signs the app made here with the
+# self-signed certificate in a job of its own. Needs macOS (sips, iconutil, codesign).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

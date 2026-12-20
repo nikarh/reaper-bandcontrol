@@ -1,8 +1,9 @@
 name: Auto-merge
 
 # Merges green pull requests nobody needs to review: Dependabot's, and those the workflows open with the auto-merge
-# label (the tested REAPER version from Newest REAPER).
+# label (the tested REAPER version from Newest REAPER, opened by github-actions[bot]).
 # Not Dependabot's GitHub Actions updates: those wait for a review by hand.
+# Runs when Check finishes on a pull request, and every 6 hours in case a run was missed.
 
 on:
   workflow_run:
@@ -27,6 +28,7 @@ jobs:
     name: Merge green automated PRs
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Merge green automated PRs
         env:
@@ -34,6 +36,7 @@ jobs:
           # as a fallback if GITHUB_TOKEN is refused for workflow file changes.
           GH_TOKEN: ${{ secrets.DEPENDABOT_MERGE_TOKEN || github.token }}
           GH_REPO: ${{ github.repository }}
+          # The same as the required checks of the main branch ruleset.
           REQUIRED_CHECKS: |
             Lint
             Test
@@ -48,6 +51,7 @@ jobs:
             Build / Windows installers (unsigned)
             Build / macOS installer (unsigned)
             Build / Android app
+            dependency review
         run: |
           set -euo pipefail
 
