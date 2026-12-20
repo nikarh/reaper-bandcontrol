@@ -13,8 +13,9 @@ case ${1:?usage: reaper-version.sh min|tested|latest} in
     ;;
   latest)
     # The download page links the current release, e.g. reaper782_linux_x86_64.tar.xz for 7.82.
-    digits=$(curl -sSfL https://www.reaper.fm/download.php | grep -oE 'reaper[0-9]+_linux_x86_64\.tar\.xz' | head -1 |
-      grep -oE '[0-9]+' | head -1)
+    # sed reads to the end: under pipefail, a reader that stops early (head) can fail the command writing to it.
+    digits=$(curl -sSfL https://www.reaper.fm/download.php |
+      sed -n 's/.*reaper\([0-9]\{1,\}\)_linux_x86_64\.tar\.xz.*/\1/p' | sed -n 1p)
     [[ -n $digits ]] || { echo "no REAPER release found on reaper.fm" >&2 && exit 1; }
     echo "${digits:0:1}.${digits:1}"
     ;;
