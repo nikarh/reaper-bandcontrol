@@ -356,12 +356,13 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 The extension and BandControl.app are built with [cargo-auditable](https://github.com/rust-secure-code/cargo-auditable),
 so they carry the list of crates they were built from: `cargo audit bin <file>` checks it against the RustSec advisory
-database, and Syft, Trivy or Grype read it too. Every extension library also has an SPDX SBOM next to it
-(`<file>.spdx.json`, in `SHA256SUMS`), except the ARM64EC one, which cargo-auditable doesn't support yet.
+database, and Syft, Trivy or Grype read it too. Every extension library and `BandControl-macos.zip` also have an SPDX
+SBOM next to them (`<file>.spdx.json`, in `SHA256SUMS`), except the ARM64EC library, which cargo-auditable doesn't
+support yet.
 
 Every release file is built by the Publish workflow, which signs a
 [provenance attestation](https://docs.github.com/en/actions/concepts/security/artifact-attestations) of it (which
-workflow built it, from which commit), and one of the SBOM of each extension library. The GitHub CLI checks them:
+workflow built it, from which commit), and one of each SBOM. The GitHub CLI checks them:
 
 ```sh
 # Built from this repository by its workflow:

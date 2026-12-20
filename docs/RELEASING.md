@@ -3,14 +3,23 @@
 ## How a release happens
 
 1. Run the **Create a release PR** workflow (Actions → Create a release PR → patch / minor / major). It bumps the
-   workspace version in `Cargo.toml` (the Android app reads it from there), regenerates `CHANGELOG.md` with
-   git-cliff and opens a pull request titled `Release vX.Y.Z` with the release notes as its body.
-2. Review and merge it. The **Release** workflow tags the merge commit and creates the GitHub release with the notes;
-   the **Site** workflow redeploys the website with the new version and changelog.
-3. The **Publish** workflow builds every artifact, builds the installers and signs them and the libraries inside
-   (when the certificates below are set up), signs the APK with the release key, writes an SBOM of each extension
-   library, `SHA256SUMS` and its GPG signature, signs GitHub attestations of the provenance of every file and of the
-   libraries' SBOMs, and uploads everything to the release.
+   workspace version and the Android versionCode in `Cargo.toml` (the Android app reads them from there) and the
+   draft F-Droid recipe, regenerates `CHANGELOG.md` with git-cliff, the README and the F-Droid listing, and opens a
+   pull request titled `Release vX.Y.Z` (branch `release`, label `release`) with the release notes as its body. It
+   is opened by `github-actions[bot]` with the workflow's own token, and approves the pull request's checks itself
+   (GitHub holds them for a pull request opened that way).
+2. Review and merge it. The **Release** workflow tags the merge commit, creates the GitHub release with the notes and
+   calls **Publish**; the **Site** workflow redeploys the website with the new version and changelog.
+3. **Publish** checks that the tag's commit is on `main`, builds every artifact from the tag, signs the APK with the
+   release key and BandControl.app with the self-signed certificate (below), builds the macOS installer around the
+   signed app, writes `SHA256SUMS` and its GPG signature, signs GitHub attestations of the provenance of every file
+   and of every SBOM, and uploads everything to the release.
+
+All of it runs with the workflows' own `GITHUB_TOKEN`, and each job holds one credential at most: the builds (cargo,
+gradle, zig, Syft, NSIS) run with a read-only token and no secrets; the Android key, the macOS certificate and the GPG
+key are each used in a job of its own that runs only apksigner (from the runner image's Android SDK), macOS's
+`security` and `codesign`, or `gpg`, on the files the builds handed over; the attestations, the upload and the pull
+requests are made by jobs that run only GitHub's actions, `gh` and `git`.
 
 Every push to `main` also updates the `latest` pre-release (the **Latest** workflow): the tag moves to the new
 commit, the notes list the unreleased changes, and Publish uploads the same files, signed the same way, with the
@@ -32,46 +41,35 @@ points at the newest file:
 | `bandcontrol-macos.pkg` | macOS installer, Apple Silicon and Intel: the extension into the user's REAPER folder, BandControl.app into `~/Applications` |
 | `BandControl-macos.zip` | BandControl.app alone, which gives the extension Bluetooth on macOS, for installing by hand |
 | `reaper_bandcontrol-linux-x86_64.so.spdx.json`, `reaper_bandcontrol-linux-aarch64.so.spdx.json`, `reaper_bandcontrol-macos-universal.dylib.spdx.json`, `reaper_bandcontrol-windows-x86_64.dll.spdx.json` | SPDX SBOMs of the extension libraries: the crates and versions each was built from, read by Syft from the list cargo-auditable embeds. None for ARM64EC, which cargo-auditable doesn't support yet |
-| `SHA256SUMS`, `SHA256SUMS.asc` | Checksums of all of the above and their detached GPG signature |
+| `BandControl-macos.zip.spdx.json` | SPDX SBOM of BandControl.app in the zip, the same way |
+| `SHA256SUMS`, `SHA256SUMS.asc` | Checksums of all of the above and their detached GPG signature (key `98C9 4B3E E96F 003A D40D C4AA 54A2 BF1B 385C 3917`, ed25519, expires 2029-10-18) |
 
 ## One-time setup
 
-### Release bot and the `release` environment
+### The `release` environment
 
-The release workflows act as a GitHub App, like the other nikarh repositories: create (or reuse) the app with
-*Contents* and *Pull requests* read & write, install it on the repository, and create an environment named
-`release` (Settings → Environments) limited to the `main` and `release` branches, with these secrets:
+The signing keys are secrets of an environment named `release` (Settings → Environments), which only `main` and
+`v*` tags may deploy to:
 
 | Secret | Value |
 | --- | --- |
-| `APP_CLIENT_ID` | The app's client ID (`Iv…`, on the app's settings page) |
-| `APP_PRIVATE_KEY` | A private key of the app (PEM) |
 | `ANDROID_KEYSTORE_BASE64` | The Android release keystore, base64 encoded |
 | `ANDROID_KEYSTORE_PASSWORD` | Its store password |
 | `ANDROID_KEY_ALIAS` | The key alias inside it |
 | `ANDROID_KEY_PASSWORD` | The key password |
 | `GPG_PRIVATE_KEY` | ASCII armored private key that signs `SHA256SUMS` |
 | `GPG_PASSPHRASE` | Its passphrase |
-
-Optional, for signed installers (without them the installers are published unsigned, and Windows SmartScreen and
-macOS Gatekeeper warn before opening them):
-
-| Secret | Value |
-| --- | --- |
-| `WINDOWS_SIGN_PFX_BASE64` | An Authenticode code signing certificate with its key (`.pfx`), base64 encoded |
-| `WINDOWS_SIGN_PASSWORD` | Its password |
-| `MACOS_CERTIFICATES_P12_BASE64` | *Developer ID Application* and *Developer ID Installer* certificates with their keys, exported together from Keychain Access as one `.p12`, base64 encoded |
-| `MACOS_CERTIFICATES_PASSWORD` | Its password |
-| `MACOS_SIGN_IDENTITY` | `Developer ID Application: Name (TEAMID)` |
-| `MACOS_INSTALLER_IDENTITY` | `Developer ID Installer: Name (TEAMID)` |
-| `MACOS_NOTARY_APPLE_ID`, `MACOS_NOTARY_TEAM_ID`, `MACOS_NOTARY_PASSWORD` | Apple ID, team ID and an [app-specific password](https://support.apple.com/102654) for notarization |
-| `MACOS_SELF_SIGNED_P12_BASE64` | Without Developer ID: the project's self-signed code signing certificate with its key (`.p12`, base64 encoded), see below |
+| `MACOS_SELF_SIGNED_P12_BASE64` | The project's self-signed code signing certificate for BandControl.app with its key (`.p12`, base64 encoded), see below |
 | `MACOS_SELF_SIGNED_PASSWORD` | Its password |
+
+The installers are published unsigned: Windows SmartScreen and macOS Gatekeeper warn before opening them. The
+packaging scripts can sign them with an Authenticode certificate and Apple's Developer ID (see *Installers and
+signing, locally*); in Publish each of those credentials would need a signing job of its own, like the ones above.
 
 #### The self-signed certificate for BandControl.app
 
 macOS ties an app's permissions to its signature. With an ad-hoc signature, which changes with every build, macOS
-would ask for Bluetooth again after every update. So without a Developer ID, Publish signs BandControl.app with a
+would ask for Bluetooth again after every update. So Publish signs BandControl.app with a
 self-signed certificate ("BandControl (self-signed)", valid until 2056): Gatekeeper still warns before the first
 install, but updates keep the permission. Keep a backup of the `.p12` and its password: a new certificate makes
 every Mac ask once more. It was made like this (macOS's `security import` needs the old `.p12` encryption):
