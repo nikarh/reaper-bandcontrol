@@ -2,6 +2,7 @@ name: Auto-merge
 
 # Merges green pull requests nobody needs to review: Dependabot's, and those the workflows open with the auto-merge
 # label (the tested REAPER version from Newest REAPER).
+# Not Dependabot's GitHub Actions updates: those wait for a review by hand.
 
 on:
   workflow_run:
@@ -51,11 +52,14 @@ jobs:
           set -euo pipefail
 
           prs=$(gh pr list --state open --base main \
-            --json number,headRefOid,isDraft,mergeable,mergeStateStatus,author,labels)
+            --json number,headRefOid,isDraft,mergeable,mergeStateStatus,author,labels,headRefName)
 
           # Only bots' pull requests: a label alone is not enough.
+          # Not Dependabot's GitHub Actions updates: actions run next to the release secrets, so they are merged
+          # by hand after a look.
           jq -c '.[] | select(.isDraft | not)
-            | select(.author.login == "app/dependabot" or (.author.is_bot and any(.labels[]; .name == "auto-merge")))' <<<"$prs" | while IFS= read -r pr; do
+            | select(.author.login == "app/dependabot" or (.author.is_bot and any(.labels[]; .name == "auto-merge")))
+            | select(.headRefName | startswith("dependabot/github_actions/") | not)' <<<"$prs" | while IFS= read -r pr; do
             number=$(jq -r .number <<<"$pr")
             sha=$(jq -r .headRefOid <<<"$pr")
             mergeable=$(jq -r .mergeable <<<"$pr")
